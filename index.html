@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>simplifyAi · Command Center</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f7f6fa;color:#211e2a}
+main{max-width:440px;margin:10vh auto;padding:28px;background:white;border:1px solid #e5e0eb;border-radius:18px}
+h1{margin:0}label{display:block;margin-top:16px}input{display:block;width:100%;padding:10px;margin-top:5px;border:1px solid #aaa0bc;border-radius:6px;font:inherit}
+button{padding:8px 16px;margin-top:15px;border:0;border-radius:6px;background:#5431a4;color:white;font:inherit;cursor:pointer}
+.toolbar{padding:6px 16px;text-align:right;background:white}.toolbar button{margin:0}
+iframe{display:block;border:0;width:100%;height:calc(100dvh - 54px)}[hidden]{display:none!important}
+@media(max-width:500px){main{margin:6vh 16px}}
+</style>
+<script defer src="./config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<main id="sign-in">
+  <h1>simplifyAi</h1>
+  <p>Sign in to your Command Center.</p>
+  <form id="login">
+    <label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Sign in</button>
+  </form>
+</main>
+<div class="toolbar" id="toolbar" hidden><button type="button" id="sign-out">Sign out</button></div>
+<p id="status" role="status"></p>
+<iframe id="workspace" title="simplifyAi workspace" hidden></iframe>
+</body>
+</html>

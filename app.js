@@ -1,0 +1,97 @@
+const { url, publishableKey } = window.simplifyAiConfig;
+const login = document.getElementById('login');
+const signIn = document.getElementById('sign-in');
+const toolbar = document.getElementById('toolbar');
+const frame = document.getElementById('workspace');
+const status = document.getElementById('status');
+let viewRequest = 0;
+let session = null;
+
+if (!url || !publishableKey || !window.supabase) {
+  login.hidden = true;
+  status.textContent = 'The workspace sign-in is awaiting configuration.';
+} else {
+  const client = window.supabase.createClient(url, publishableKey);
+
+  function clearFrame() {
+    frame.hidden = true;
+    frame.removeAttribute('srcdoc');
+  }
+
+  async function loadPage() {
+    const request = ++viewRequest;
+    const user = session?.user;
+    clearFrame();
+    signIn.hidden = Boolean(user);
+    toolbar.hidden = !user;
+    status.textContent = user ? 'Loading workspace…' : '';
+    if (!user) return;
+
+    const route = location.hash.slice(1) || 'index.html';
+    const [page, anchor] = route.split('/');
+    if (!/^[a-z0-9-]+[.]html$/.test(page)) {
+      location.hash = 'index.html';
+      return;
+    }
+    const { data, error } = await client.from('simplifyai_pages')
+      .select('html').eq('slug', page).maybeSingle();
+    if (request !== viewRequest) return;
+    if (error || !data) {
+      status.textContent = 'This page is unavailable. Check that your account has workspace access.';
+      return;
+    }
+    const documentForFrame = new DOMParser().parseFromString(data.html, 'text/html');
+    const account = documentForFrame.createElement('script');
+    account.textContent = 'window.simplifyAiAccount = ' + JSON.stringify(user.id) + ';';
+    documentForFrame.head.prepend(account);
+    frame.onload = () => {
+      if (request !== viewRequest) return;
+      const inner = frame.contentDocument;
+      inner.addEventListener('click', event => {
+        const link = event.target.closest('a');
+        if (!link) return;
+        const href = link.getAttribute('href') || '';
+        if (/^[a-z0-9-]+[.]html(?:#[a-z0-9-]+)?$/.test(href)) {
+          event.preventDefault();
+          location.hash = href.replace('#', '/');
+        } else if (/^https:\/\//.test(href)) {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+      });
+      if (anchor) inner.getElementById(anchor)?.scrollIntoView();
+    };
+    frame.srcdoc = '<!doctype html>' + documentForFrame.documentElement.outerHTML;
+    frame.hidden = false;
+    status.textContent = '';
+  }
+
+  client.auth.onAuthStateChange((event, current) => {
+    const sameUser = session?.user.id === current?.user.id;
+    session = current;
+    if (event === 'INITIAL_SESSION' || !sameUser) setTimeout(loadPage, 0);
+  });
+
+  login.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = login.querySelector('button');
+    const credentials = Object.fromEntries(new FormData(login));
+    button.disabled = true;
+    try {
+      const { error } = await client.auth.signInWithPassword(credentials);
+      if (error) status.textContent = 'Could not sign in. Check your email and password.';
+      else login.reset();
+    } catch {
+      status.textContent = 'The sign-in service could not be reached.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('sign-out').addEventListener('click', async () => {
+    const { error } = await client.auth.signOut({ scope: 'local' });
+    if (error) status.textContent = 'Could not sign out. Please try again.';
+    else history.replaceState(null, '', location.pathname + location.search);
+  });
+  addEventListener('hashchange', loadPage);
+}
