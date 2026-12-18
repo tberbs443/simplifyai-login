@@ -76,10 +76,18 @@ if (!url || !publishableKey || !window.supabase) {
     event.preventDefault();
     const button = login.querySelector('button');
     const credentials = Object.fromEntries(new FormData(login));
+    credentials.email = credentials.email.trim();
     button.disabled = true;
     try {
       const { error } = await client.auth.signInWithPassword(credentials);
-      if (error) status.textContent = 'Could not sign in. Check your email and password.';
+      if (error) {
+        const messages = {
+          email_not_confirmed: 'Your email is not confirmed. Confirm this user in Supabase Authentication, then try again.',
+          invalid_credentials: 'Supabase could not match this email and password. Check the user exists in this project and use the password set for that user.',
+          over_request_rate_limit: 'Too many sign-in attempts. Wait a moment and try again.'
+        };
+        status.textContent = messages[error.code] || error.message || 'Sign-in failed. Please try again.';
+      }
       else login.reset();
     } catch {
       status.textContent = 'The sign-in service could not be reached.';
