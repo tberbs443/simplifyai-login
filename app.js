@@ -36,8 +36,22 @@ if (!url || !publishableKey || !window.supabase) {
     const { data, error } = await client.from('simplifyai_pages')
       .select('html').eq('slug', page).maybeSingle();
     if (request !== viewRequest) return;
-    if (error || !data) {
-      status.textContent = 'This page is unavailable. Check that your account has workspace access.';
+    if (error) {
+      status.textContent = 'Dashboard database error (' + (error.code || 'unknown') + '): ' + error.message;
+      return;
+    }
+    if (!data) {
+      const membership = await client.from('simplifyai_members')
+        .select('user_id').eq('user_id', user.id).maybeSingle();
+      if (request !== viewRequest) return;
+      const identity = ' Signed in as ' + user.email + ' (user ' + user.id + ').';
+      if (membership.error) {
+        status.textContent = 'Membership database error: ' + membership.error.message + identity;
+      } else if (!membership.data) {
+        status.textContent = 'This signed-in account has no approved workspace membership.' + identity;
+      } else {
+        status.textContent = 'Membership is approved, but Supabase returned no dashboard page for ' + page + '. Check the imported pages and page access policy.' + identity;
+      }
       return;
     }
     const documentForFrame = new DOMParser().parseFromString(data.html, 'text/html');
