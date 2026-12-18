@@ -96,6 +96,28 @@ if (!url || !publishableKey || !window.supabase) {
     }
   });
 
+  document.getElementById('email-link').addEventListener('click', async event => {
+    const emailField = login.elements.namedItem('email');
+    if (!emailField.reportValidity()) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    status.textContent = 'Requesting a sign-in link…';
+    try {
+      const { error } = await client.auth.signInWithOtp({
+        email: emailField.value.trim(),
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: 'https://tberbs443.github.io/simplifyai-login/'
+        }
+      });
+      status.textContent = error ? error.message : 'Check your email and open the new link in this browser.';
+    } catch {
+      status.textContent = 'The sign-in service could not be reached.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   document.getElementById('sign-out').addEventListener('click', async () => {
     const { error } = await client.auth.signOut({ scope: 'local' });
     if (error) status.textContent = 'Could not sign out. Please try again.';

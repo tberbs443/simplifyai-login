@@ -16,7 +16,7 @@ iframe{display:block;border:0;width:100%;height:calc(100dvh - 54px)}[hidden]{dis
 </style>
 <script defer src="./config.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script defer src="./app.js"></script>
+<script defer src="./app.js?v=email-login-1"></script>
 </head>
 <body>
 <main id="sign-in">
@@ -26,6 +26,7 @@ iframe{display:block;border:0;width:100%;height:calc(100dvh - 54px)}[hidden]{dis
     <label>Email<input name="email" type="email" autocomplete="username" required></label>
     <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
     <button type="submit">Sign in</button>
+    <button type="button" id="email-link">Email me a sign-in link</button>
   </form>
 </main>
 <div class="toolbar" id="toolbar" hidden><button type="button" id="sign-out">Sign out</button></div>
